@@ -1,0 +1,126 @@
+export const nuevo_paciente_styles = {
+    container: {
+        padding: "0",
+        margin: "0",
+        fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+        backgroundColor: "#ffffffff",
+        minHeight: "100vh",
+        height: "100vh",
+        width: "100vw",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        overflow: "auto"
+    },
+    header: {
+        width: "calc(100% - 80px)",
+        display: "flex",
+        alignItems: "center",
+        gap: "20px",
+        marginBottom: "40px",
+        padding: "40px 40px 0 40px"
+    },
+    backButton: {
+        width: "50px",
+        height: "50px",
+        borderRadius: "50%",
+        backgroundColor: "#ffffffff",
+        border: "1px solid #939396ff",
+        fontSize: "20px",
+        cursor: "pointer",
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        color: "#333",
+        transition: "all 0.3s ease",
+        // boxShadow: "6px 6px 12px #a3b1c6, -6px -6px 12px #ffffff"
+    },
+    title: {
+        fontSize: "1.8rem",
+        fontWeight: "600",
+        color: "#2c2c2c",
+        fontFamily: "monospace"
+    },
+    formContainer: {
+        width: "calc(100% - 120px)",
+        flex: 1,
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr",
+        border: "1px solid #939396ff",
+        columnGap: "60px",
+        rowGap: "30px",
+        padding: "20px 20px",
+        borderRadius: "20px 20px 20px 20px",
+        backgroundColor: "#ffffffff",
+        // boxShadow: "12px 12px 24px #a3b1c6, -12px -12px 24px #ffffff",
+        margin: "10px 10px 10px 10px",
+    },
+    formGroup: {
+        display: "flex",
+        flexDirection: "row",
+        alignItems: "center",
+        gap: "20px"
+    },
+    label: {
+        fontWeight: "700",
+        color: "#2c2c2c",
+        minWidth: "160px",
+        fontSize: "0.95rem",
+        whiteSpace: "nowrap"
+    },
+    input: {
+        flex: 1,
+        padding: "12px 18px",
+        borderRadius: "10px",
+        border: "none",
+        backgroundColor: "#ffffffff",
+        fontSize: "14px",
+        color: "#666",
+        outline: "none",
+        // boxShadow: "inset 4px 4px 8px #b8bec8, inset -4px -4px 8px #ffffff",
+        transition: "all 0.3s ease"
+    },
+    select: {
+        flex: 1,
+        padding: "12px 18px",
+        borderRadius: "10px",
+        border: "none",
+        backgroundColor: "#ffffffff",
+        fontSize: "14px",
+        color: "#666",
+        outline: "none",
+        cursor: "pointer",
+        appearance: "none",
+        // boxShadow: "inset 4px 4px 8px #b8bec8, inset -4px -4px 8px #ffffff",
+        transition: "all 0.3s ease"
+    },
+    dateInput: {
+        flex: 1,
+        padding: "12px 18px",
+        borderRadius: "10px",
+        border: "none",
+        backgroundColor: "#ffffffff",
+        fontSize: "14px",
+        color: "#666",
+        outline: "none",
+        // boxShadow: "inset 4px 4px 8px #b8bec8, inset -4px -4px 8px #ffffff",
+        transition: "all 0.3s ease",
+        colorScheme: "light"
+    },
+    submitButton: {
+        gridColumn: "1 / -1",
+        marginTop: "30px",
+        padding: "16px 50px",
+        borderRadius: "12px",
+        border: "1px solid #939396ff",
+        backgroundColor: "#ffffffff",
+        color: "#4f46e5",
+        fontSize: "16px",
+        fontWeight: "700",
+        cursor: "pointer",
+        width: "auto",
+        justifySelf: "center",
+        // boxShadow: "8px 8px 16px #a3b1c6, -8px -8px 16px #ffffff",
+        transition: "all 0.3s ease"
+    }
+};
