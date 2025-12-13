@@ -2,40 +2,18 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { pacientes_styles } from '../styles/pacientesStyles'
 import { pacientesService} from '../services/api'
+import { SearchIcon, HistorialIcon, EditIcon } from '../assets/Icons'
 import HistorialModal from '../components/HistorialModal'
-
-// Iconos SVG (Lupa y Acción)
-const SearchIcon = () => (
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="black" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="11" cy="11" r="8"></circle>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-    </svg>
-)
-
-const ActionIcon = () => (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-    </svg>
-)
-
-const HistorialIcon = () => (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-        <polyline points="14 2 14 8 20 8"></polyline>
-        <line x1="16" y1="13" x2="8" y2="13"></line>
-        <line x1="16" y1="17" x2="8" y2="17"></line>
-        <polyline points="10 9 9 9 8 9"></polyline>
-    </svg>
-)
-// Datos de prueba (Luego esto vendrá de tu Python Backend)
+import PacienteModal from '../components/PacienteModal'
 
 function Pacientes() {
-    const navigate = useNavigate()
-    const [pacientes, setPacientes] = useState([])
-    const [busqueda, setBusqueda] = useState("")
-    const [loading, setLoading] = useState(true)
-    const [error, setError] = useState("")
+    const navigate = useNavigate();
+    const [pacientes, setPacientes] = useState([]);
+    const [busqueda, setBusqueda] = useState("");
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [modalPacienteAbierto, setModalPacienteAbierto] = useState(false);
+    const [pacienteAEditar, setPacienteAEditar] = useState(null);
 
     // Estados de modal para crear un historial
     const [modalAbierto, setModalAbierto] = useState(false)
@@ -97,17 +75,38 @@ function Pacientes() {
     const handleCrearHistorial = (paciente) => {
         setPacienteSeleccionado(paciente);
         setModalAbierto(true);
-    }
+    };
 
     const handleCerrarModal = () => {
         setModalAbierto(false);
         setPacienteSeleccionado(null);
-    }
+    };
 
     const handleHistorialCreado = async () => {
         alert("Historial clínico creado exitosamente.");
         handleCerrarModal();
+    };
+
+    const handleEditarPaciente = async (paciente) => {
+        try {
+        setLoading(true);
+        
+        const pacienteCompleto = await pacientesService.getById(paciente.id_paciente);
+        
+        setPacienteAEditar(pacienteCompleto);
+        setModalPacienteAbierto(true);
+    } catch (err) {
+        alert("Error al cargar los datos detallados: " + err.message);
+    } finally {
+        setLoading(false);
     }
+    };
+
+    const handlePacienteActualizado = () => {
+        cargarPacientes(); // Refrescamos la tabla
+        setModalPacienteAbierto(false);
+        setPacienteAEditar(null);
+    };
 
     return (
         <div style={pacientes_styles.container}>
@@ -192,6 +191,24 @@ function Pacientes() {
                                                     Crear Historial
                                                 </span>
                                             </button>
+                                            <button
+                                                onClick={() => handleEditarPaciente(paciente)}
+                                                style={{
+                                                    background: 'none',
+                                                    border: 'none',
+                                                    cursor: 'pointer',
+                                                    padding: '5px',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    gap: '5px'
+                                                }}
+                                                title="Actualizar datos del paciente"
+                                            >
+                                                <EditIcon />
+                                                <span style={{ color: '#000000ff', fontSize: '14px' }}>
+                                                    Act. Paciente
+                                                </span>
+                                            </button>
                                         </td>
                                     </tr>
                                 ))
@@ -209,7 +226,14 @@ function Pacientes() {
                         onHistorialCreado={handleHistorialCreado}
                     />
                 )
-            }
+            };
+            {modalPacienteAbierto && (
+                <PacienteModal 
+                    paciente={pacienteAEditar} 
+                    onCerrar={() => setModalPacienteAbierto(false)} 
+                    onActualizado={handlePacienteActualizado}
+                />
+            )};
         </div>
     )
 }

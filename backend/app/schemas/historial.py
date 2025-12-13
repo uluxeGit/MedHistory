@@ -265,7 +265,8 @@ class HistorialClinicoUpdate(BaseModel):
 class MedicoBasic(BaseModel):
     id_medico: int
     nombres: str
-    ap_pat: str
+    a_paterno: Optional[str] = None
+    a_materno: Optional[str] = None
     especialidad: Optional[str] = None
 
     class Config:
@@ -274,8 +275,8 @@ class MedicoBasic(BaseModel):
 class PacienteBasic(BaseModel):
     id_paciente: int
     nombres: str
-    ap_pat: str
-    # Agrega ap_mat o expediente si lo necesitas
+    a_paterno: str
+    a_materno: Optional[str] = None
     
     class Config:
         from_attributes = True

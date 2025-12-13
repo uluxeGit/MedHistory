@@ -88,7 +88,7 @@ export const authService = {
 // PACIENTES
 // ============================================
 export const pacientesService = {
-  getAll: async (skip = 0, limit = 100, activos_solo = true) => {
+  getAll: async (skip = 0, limit = 100, activos_solo = false) => {
     return apiRequest(
       `/pacientes/?skip=${skip}&limit=${limit}&activos_solo=${activos_solo}`
     )
@@ -115,11 +115,12 @@ export const pacientesService = {
     })
   },
 
-  update: async (pacienteId, pacienteData) => {
-    return apiRequest(`/pacientes/${pacienteId}`, {
+  update: async (id, data) => {
+    // CAMBIO: Usamos apiRequest para que envíe el token y use PUT
+    return apiRequest(`/pacientes/${id}`, {
       method: "PUT",
-      body: JSON.stringify(pacienteData),
-    })
+      body: JSON.stringify(data),
+    });
   },
 
   updateContacto: async (pacienteId, contactoData) => {
@@ -159,12 +160,12 @@ export const pacientesService = {
 export const historialesService = {
   // Obtener todos los historiales (Si tu backend no tiene un GET / general, esto dará 404)
   // Según tu código de Python, NO tienes un endpoint para "traer todo", solo por paciente.
-  getAll: async (limit = 100) => {
+  getAll: async (limit = 50) => {
     return apiRequest(`/historiales/stats/recientes?limit=${limit}`) 
   },
 
   // Obtener historiales de un paciente -> RUTA: /historiales/paciente/{id}
-  getByPacienteId: async (pacienteId, skip = 0, limit = 100) => {
+  getByPacienteId: async (pacienteId, skip = 0, limit = 50) => {
     return apiRequest(
       `/historiales/paciente/${pacienteId}?skip=${skip}&limit=${limit}`
     )
@@ -194,7 +195,7 @@ export const historialesService = {
       method: "PUT",
       body: JSON.stringify(historialData),
     })
-  },
+  }
 }
 
 // ============================================

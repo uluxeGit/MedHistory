@@ -68,7 +68,7 @@ from app.crud.paciente import (
 # ============================================
 from app.crud.historial import (
     # Crear
-    create_historial_entrada,
+    create_historial_completo,
     create_historial_completo,
     
     # Leer
@@ -135,7 +135,6 @@ __all__ = [
     "get_pacientes_stats",
     
     # CRUD Historial
-    "create_historial_entrada",
     "create_historial_completo",
     "get_historial_by_id",
     "get_historial_paciente",

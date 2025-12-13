@@ -6,132 +6,67 @@ RNF-2: Rendimiento (Apertura de historial casi instantánea)
 """
 
 from typing import Optional, List
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import desc
 from datetime import datetime
-from app.models import (
-    HistorialClinico,
-    PadecimientoActual,
-    Medico,
-    Paciente
-)
+from app import models, schemas
+from app.models import HistorialClinico
 
 
 # ============================================
 # CREAR ENTRADA DE HISTORIAL
 # ============================================
 
-def create_historial_entrada(
-    db: Session,
-    paciente_id: int,
-    medico_id: int,
-    motivo_consulta: str,
-    notas_medico: str,
-    prescripcion: Optional[str] = None,
-    tipo_servicio: str = "Consulta Externa"
-) -> HistorialClinico:
-    """
-    Crea una nueva entrada en el historial clínico de un paciente
-    
-    Args:
-        db: Sesión de base de datos
-        paciente_id: ID del paciente
-        medico_id: ID del médico que atiende
-        motivo_consulta: Motivo de la consulta
-        notas_medico: Notas y diagnóstico del médico
-        prescripcion: Tratamiento/medicamentos prescritos
-        tipo_servicio: Tipo de servicio (ej: "Consulta Externa")
-        
-    Returns:
-        Entrada de historial creada
-        
-    Example:
-        nueva_entrada = create_historial_entrada(
-            db,
-            paciente_id=1,
-            medico_id=2,
-            motivo_consulta="Dolor de cabeza intenso",
-            notas_medico="Paciente refiere dolor pulsátil...",
-            prescripcion="Paracetamol 500mg cada 8 horas"
+def create_historial_completo(db: Session, paciente_id: int, medico_id: int, entrada_data: dict):
+    try:
+        # A) Crear Padecimiento_actual
+        pad_data = entrada_data.get("padecimiento_actual", {})
+        db_pad = models.PadecimientoActual(
+            padecimiento_actual=pad_data.get("padecimiento_actual"),
+            ponderacion=pad_data.get("ponderacion", 0)
         )
-    """
-    # Crear el padecimiento actual
-    db_padecimiento = PadecimientoActual(
-        padecimiento_actual=motivo_consulta
-    )
-    db.add(db_padecimiento)
-    db.flush()  # Para obtener el ID
-    
-    # Crear la entrada del historial
-    db_historial = HistorialClinico(
-        id_paciente=paciente_id,
-        id_medico=medico_id,
-        fecha_hora=datetime.now(),
-        tipo_servicio=tipo_servicio,
-        id_pad_act=db_padecimiento.id_pad_act
-    )
-    
-    db.add(db_historial)
-    db.flush()
-    
-    # Aquí podrías agregar las notas y prescripción en campos adicionales
-    # Por ahora, se pueden agregar en el padecimiento_actual o crear
-    # un modelo separado para notas médicas si lo prefieres
-    
-    db.commit()
-    db.refresh(db_historial)
-    
-    return db_historial
+        db.add(db_pad)
+        db.flush() # Obtenemos id_pad_act
 
+        # B) Crear Interrogatorio_aparatos
+        int_data = entrada_data.get("interrogatorio_aparatos", {})
+        db_int = models.InterrogatorioAparatos(**int_data) # Mapea todos los campos TEXT
+        db.add(db_int)
+        db.flush() # Obtenemos id_int_aparat_sist
 
-def create_historial_completo(
-    db: Session,
-    paciente_id: int,
-    medico_id: int,
-    entrada_data: dict
-) -> HistorialClinico:
-    """
-    Crea una entrada completa de historial con todos sus datos
-    Versión simplificada para el MVP
-    
-    Args:
-        db: Sesión de base de datos
-        paciente_id: ID del paciente
-        medico_id: ID del médico
-        entrada_data: Diccionario con los datos de la entrada
-            - motivo: Motivo de la consulta
-            - notas: Notas del médico (síntomas, diagnóstico, etc.)
-            - tratamiento: Prescripción/tratamiento a seguir
-            
-    Returns:
-        Historial creado
-    """
-    # Crear padecimiento actual (motivo + notas combinados)
-    texto_completo = f"MOTIVO: {entrada_data.get('motivo', '')}\n\n"
-    texto_completo += f"NOTAS DEL MÉDICO:\n{entrada_data.get('notas', '')}\n\n"
-    texto_completo += f"TRATAMIENTO:\n{entrada_data.get('tratamiento', '')}"
-    
-    db_padecimiento = PadecimientoActual(
-        padecimiento_actual=texto_completo
-    )
-    db.add(db_padecimiento)
-    db.flush()
-    
-    # Crear historial
-    db_historial = HistorialClinico(
-        id_paciente=paciente_id,
-        id_medico=medico_id,
-        fecha_hora=datetime.now(),
-        tipo_servicio=entrada_data.get('tipo_servicio', 'Consulta Externa'),
-        id_pad_act=db_padecimiento.id_pad_act
-    )
-    
-    db.add(db_historial)
-    db.commit()
-    db.refresh(db_historial)
-    
-    return db_historial
+        # C) Crear Exploracion_fisica
+        exp_data = entrada_data.get("exploracion_fisica", {})
+        db_exp = models.ExploracionFisica(**exp_data)
+        db.add(db_exp)
+        db.flush() # Obtenemos id_exp_fisica
 
+        # D) Crear Analisis_caso
+        ana_data = entrada_data.get("analisis_caso", {})
+        db_ana = models.AnalisisCaso(analisis_caso=ana_data.get("analisis_caso"))
+        db.add(db_ana)
+        db.flush() # Obtenemos id_analisis_caso
+
+        # E) Crear Historiales_clinicos vinculando todo
+        db_historial = models.HistorialClinico(
+            id_paciente=paciente_id,
+            id_medico=medico_id,
+            fecha_hora=datetime.now(),
+            tipo_servicio=entrada_data.get("tipo_servicio"),
+            tipo_interrogatorio=entrada_data.get("tipo_interrogatorio"),
+            id_pad_act=db_pad.id_pad_act,
+            id_int_aparat_sist=db_int.id_int_aparat_sist,
+            id_exp_fisica=db_exp.id_exp_fisica,
+            id_analisis_caso=db_ana.id_analisis_caso
+        )
+        
+        db.add(db_historial)
+        db.commit() # Guarda las 5 tablas de una sola vez
+        db.refresh(db_historial)
+        return db_historial
+
+    except Exception as e:
+        db.rollback()
+        raise e
 
 # ============================================
 # LEER/VISUALIZAR HISTORIAL
@@ -221,67 +156,20 @@ def count_consultas_paciente(db: Session, paciente_id: int) -> int:
         .count()
 
 
-def get_historial_con_detalles(
-    db: Session,
-    paciente_id: int
-) -> List[dict]:
+def get_historial_con_detalles(db: Session, paciente_id: int) -> List[HistorialClinico]:
     """
-    Obtiene el historial con información del médico y detalles
-    Optimizado para mostrar en la interfaz
-    
-    Args:
-        db: Sesión de base de datos
-        paciente_id: ID del paciente
-        
-    Returns:
-        Lista de diccionarios con información completa
+    CORREGIDO: Carga las relaciones de forma eficiente
     """
-    historiales = db.query(HistorialClinico)\
+    return db.query(HistorialClinico)\
         .filter(HistorialClinico.id_paciente == paciente_id)\
+        .options(
+            joinedload(HistorialClinico.paciente),
+            joinedload(HistorialClinico.medico),
+            joinedload(HistorialClinico.padecimiento_actual),
+            joinedload(HistorialClinico.analisis_caso)
+        )\
         .order_by(desc(HistorialClinico.fecha_hora))\
         .all()
-    
-    resultado = []
-    for hist in historiales:
-        # Obtener información del médico
-        medico_nombre = "Médico no disponible"
-        if hist.medico:
-            medico_nombre = f"Dr. {hist.medico.nombres} {hist.medico.ap_pat}"
-        
-        # Obtener el motivo/notas
-        motivo = ""
-        notas = ""
-        tratamiento = ""
-        
-        if hist.padecimiento_actual:
-            texto = hist.padecimiento_actual.padecimiento_actual or ""
-            
-            # Intentar extraer las partes (si se guardó con el formato)
-            if "MOTIVO:" in texto:
-                partes = texto.split("NOTAS DEL MÉDICO:")
-                motivo = partes[0].replace("MOTIVO:", "").strip()
-                
-                if len(partes) > 1:
-                    resto = partes[1].split("TRATAMIENTO:")
-                    notas = resto[0].strip()
-                    
-                    if len(resto) > 1:
-                        tratamiento = resto[1].strip()
-            else:
-                # Formato antiguo o sin estructura
-                motivo = texto
-        
-        resultado.append({
-            "id_historial_clinico": hist.id_historial_clinico,
-            "fecha_hora": hist.fecha_hora,
-            "medico_nombre": medico_nombre,
-            "tipo_servicio": hist.tipo_servicio,
-            "motivo": motivo,
-            "notas": notas,
-            "tratamiento": tratamiento
-        })
-    
-    return resultado
 
 
 # ============================================
@@ -373,42 +261,19 @@ def get_estadisticas_medico(db: Session, medico_id: int) -> dict:
     }
 
 
-def get_consultas_recientes(db: Session, limit: int = 10) -> List[dict]:
+def get_consultas_recientes(db: Session, limit: int = 10) -> List[HistorialClinico]:
     """
-    Obtiene las consultas más recientes del sistema
-    Útil para dashboard
-    
-    Args:
-        db: Sesión de base de datos
-        limit: Número de consultas a retornar
-        
-    Returns:
-        Lista de consultas recientes con información básica
+    CORREGIDO: Devuelve objetos completos para que Pydantic los procese
     """
-    consultas = db.query(HistorialClinico)\
+    return db.query(HistorialClinico)\
+        .options(
+            joinedload(HistorialClinico.paciente),
+            joinedload(HistorialClinico.medico),
+            joinedload(HistorialClinico.analisis_caso)
+        )\
         .order_by(desc(HistorialClinico.fecha_hora))\
         .limit(limit)\
         .all()
-    
-    resultado = []
-    for consulta in consultas:
-        paciente_nombre = "Paciente no disponible"
-        if consulta.paciente:
-            paciente_nombre = f"{consulta.paciente.nombres} {consulta.paciente.a_paterno}"
-        
-        medico_nombre = "Médico no disponible"
-        if consulta.medico:
-            medico_nombre = f"Dr. {consulta.medico.nombres} {consulta.medico.ap_pat}"
-        
-        resultado.append({
-            "id_historial_clinico": consulta.id_historial_clinico,
-            "fecha_hora": consulta.fecha_hora,
-            "paciente_nombre": paciente_nombre,
-            "medico_nombre": medico_nombre,
-            "tipo_servicio": consulta.tipo_servicio
-        })
-    
-    return resultado
 
 
 # ============================================

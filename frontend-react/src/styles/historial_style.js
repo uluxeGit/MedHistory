@@ -48,16 +48,18 @@ export const historial_styles = {
         justifyContent: "center", 
         alignItems: "center",
     },
-    stepIndicator: { 
+    stepIndicator: {
+        width: "calc(100% - 80px)",
         display: "flex", 
         justifyContent: "space-between", 
         padding: "20px 40px", 
         borderBottom: "1px solid #d0d5dd", 
         gap: "10px", overflowX: "auto" 
     },
-    stepItem: (active, completed) => ({ 
+    stepItem: (active, completed) => ({
+        width: "calc(100% - 80px)",
         flex: 1, 
-        minWidth: "120px", 
+        minWidth: "100px", 
         padding: "12px 8px",
         // border: "1px solid #939396ff",
         textAlign: "center", 
